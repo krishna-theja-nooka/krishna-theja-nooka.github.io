@@ -104,3 +104,109 @@ if (heroMap) {
     if (!heroMap.contains(event.target)) { pinned = false; hide(); }
   });
 }
+
+
+// Draw the architecture wires between the hub and each node, wherever the layout puts them.
+{
+  const wires = document.querySelector('.system-wires');
+  const hub = document.querySelector('.system-hub');
+  const draw = () => {
+    if (!systemBoard || !wires) return;
+    const b = systemBoard.getBoundingClientRect(), h = hub.getBoundingClientRect();
+    if (!b.width) return;
+    wires.setAttribute('viewBox', `0 0 ${b.width} ${b.height}`);
+    wires.style.transform = 'none';
+    document.querySelectorAll('.system-node').forEach((node, i) => {
+      const n = node.getBoundingClientRect(), right = n.left > h.left;
+      const x1 = (right ? h.right : h.left) - b.left, y1 = h.top + h.height / 2 - b.top;
+      const x2 = (right ? node.offsetLeft : node.offsetLeft + node.offsetWidth), y2 = n.top + n.height / 2 - b.top;
+      const m = (x1 + x2) / 2;
+      wires.querySelector('.wire-' + i)?.setAttribute('d', `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`);
+    });
+  };
+  new ResizeObserver(draw).observe(systemBoard);
+  document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => requestAnimationFrame(draw)));
+  document.fonts?.ready.then(draw);
+}
+
+// Demo player. To add a project: put NAME.mp4 and NAME.webp in assets/demos and add an entry here.
+{
+  const GH = 'https://github.com/krishna-theja-nooka/';
+  const demos = {
+    copilot: ['Fleet Intelligence Copilot', 'fde-enterprise-ai-capstone', 'It explains why V-102 is unavailable, blocks an unapproved action, then creates the case once a second person approves.',
+      ['copilot', 'The answer, with the safety policy it is based on.'], ['copilot-2', 'HTTP 409: a different approver must approve before execution.']],
+    'fleet-pulse': ['Fleet Pulse Lakehouse', 'vehicle-telemetry-lakehouse', 'The dashboard, the data quality report and the assistant. The assistant uses its keyword fallback in this recording.',
+      ['fleet-pulse', 'Fleet overview for seven days of synthetic data.'], ['fleet-pulse-2', 'Pipeline health: 2,889 clean events and 5 quarantined records.'], ['fleet-pulse-3', 'Top vehicles by energy, with the source table and trace ID.'], ['fleet-pulse-4', 'The assistant answering with a local Llama model.']],
+    gatehouse: ['Gatehouse · Secure MCP', 'secure-mcp-enterprise-toolkit', 'An operator runs analytics and proposes a ticket. A separate approver reviews it and creates it.',
+      ['gatehouse', 'The operations console.'], ['gatehouse-3', 'A proposal waiting for human approval.'], ['gatehouse-2', 'The approved request and the ticket it created.']],
+    framelab: ['FrameLab · Video RecSys', 'video-recsys-research-agent', 'The research report from the three-seed benchmark on MovieLens data.',
+      ['framelab', 'Recall, entropy and training time for each model.'], ['framelab-2', 'The report header and test results.'], ['framelab-3', 'Recall at 10, and what the experiment shows.']],
+    llmops: ['LLMOps Observability', 'LLMOps-Observability-Platform', 'One normal request, one provider failure that switches to the fallback model, then the metrics. Providers are simulated.',
+      ['llmops', 'The second request fails over to the fallback model.'], ['llmops-2', 'Latency, error, fallback and cost metrics.']],
+    rag: ['Production RAG', 'production-rag', 'It loads documents, answers with a citation, and declines a question the documents cannot answer. This is offline mode, without an LLM.',
+      ['rag', 'An answer with its source document and page.'], ['rag-2', 'No evidence, so no answer. Below it, 8 of 8 evaluation cases pass.']],
+    sql: ['Enterprise Text-to-SQL', 'enterprise-text-to-sql-agent', 'A question becomes a parameterized query and a result. A request to drop a table is refused.',
+      ['sql', 'The query, its parameters and the result.'], ['sql-2', 'Unsafe request refused, and 4 of 4 evaluation cases pass.']],
+    evals: ['GenAI Evaluation Platform', 'genai-evaluation-platform', 'It compares a deliberately weak baseline with a new version, then shows the result for each case.',
+      ['evals', 'Baseline pass rate 0.0. The new version passes.'], ['evals-2', 'Results for each case, including the prompt injection test.']],
+    support: ['Agentic Customer Support', 'agentic-customer-support', 'A refund request is verified and sent for human approval. A prompt injection attempt is rejected.',
+      ['support', 'The order is verified and the refund is waiting for approval.'], ['support-2', 'Prompt injection rejected, and 4 of 4 evaluation cases pass.']]
+  };
+  const keys = Object.keys(demos);
+  const $ = id => document.getElementById(id);
+  const dialog = $('demo'), stage = $('demo-stage'), strip = $('demo-strip');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let current;
+
+  const showItem = i => {
+    const [title, , line, ...stills] = demos[current];
+    let el;
+    if (i === 0) {
+      el = document.createElement('video');
+      Object.assign(el, { controls: true, muted: true, playsInline: true, autoplay: !calm, poster: `assets/demos/${current}.webp`, src: `assets/demos/${current}.mp4` });
+      el.setAttribute('aria-label', title + ' demo recording');
+      $('demo-cap').textContent = line;
+    } else {
+      el = document.createElement('img');
+      el.src = `assets/demos/${stills[i - 1][0]}.webp`;
+      el.alt = $('demo-cap').textContent = stills[i - 1][1];
+    }
+    stage.replaceChildren(el);
+    [...strip.children].forEach((b, n) => b.setAttribute('aria-pressed', n === i));
+  };
+  const show = key => {
+    current = key;
+    const [title, repo, , ...stills] = demos[key];
+    $('demo-title').textContent = title;
+    $('demo-link').href = GH + repo;
+    strip.replaceChildren(...[[key, 'Play video'], ...stills].map(([file, label], i) => {
+      const b = document.createElement('button'), img = document.createElement('img');
+      b.type = 'button';
+      b.setAttribute('aria-label', label);
+      img.src = `assets/demos/${file}.webp`;
+      img.alt = '';
+      b.append(img);
+      b.addEventListener('click', () => showItem(i));
+      return b;
+    }));
+    showItem(0);
+  };
+  document.querySelectorAll('.shot').forEach(shot => {
+    shot.addEventListener('click', () => { show(shot.dataset.demo); dialog.showModal(); });
+    // Silent preview on hover, for mouse users.
+    if (calm || !matchMedia('(hover: hover) and (pointer: fine)').matches || !shot.closest('.featured')) return;
+    shot.addEventListener('mouseenter', () => {
+      const v = document.createElement('video');
+      Object.assign(v, { muted: true, loop: true, playsInline: true, src: `assets/demos/${shot.dataset.demo}.mp4` });
+      v.addEventListener('playing', () => shot.querySelector('img').after(v), { once: true });
+      shot.preview = v;
+      v.play().catch(() => {});
+    });
+    shot.addEventListener('mouseleave', () => { shot.preview?.pause(); shot.preview?.remove(); shot.preview = null; shot.querySelector('video')?.remove(); });
+  });
+  const step = n => show(keys[(keys.indexOf(current) + n + keys.length) % keys.length]);
+  dialog.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => step(Number(b.dataset.step))));
+  $('demo-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  dialog.addEventListener('close', () => stage.replaceChildren());
+}
