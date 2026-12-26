@@ -65,7 +65,7 @@ if (heroMap) {
   const tools = document.getElementById('hero-hover-tools');
   const library = {
     engineering: ['AI Engineering', ['Python', 'FastAPI', 'React', 'Next.js', 'AWS', 'Azure', 'GCP']],
-    agents: ['Agent Systems & LLMs', ['LangGraph', 'LangChain', 'MCP', 'OpenAI', 'Hugging Face']],
+    agents: ['Agent Systems & LLMs', ['LangGraph', 'LangChain', 'MCP', 'OpenAI', 'Codex', 'Claude', 'Claude Code', 'Hugging Face']],
     rag: ['RAG & Evaluation', ['pgvector', 'FAISS', 'Embeddings', 'Hybrid Search', 'MLflow', 'Pytest']],
     ml: ['ML & Deep Learning', ['PyTorch', 'TensorFlow', 'Transformers', 'scikit-learn', 'PySpark', 'SQL']]
   };
